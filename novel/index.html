@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>男性向游戏策划的我不想变女孩！ · Mangolotis</title>
+<meta name="description" content="一个害怕女性的游戏策划，变成了他最害怕的样子。Mangolotis 的连载小说。">
+<meta property="og:title" content="男性向游戏策划的我不想变女孩！">
+<meta property="og:description" content="一个害怕女性的游戏策划，变成了他最害怕的样子。Mangolotis 的连载小说。">
+<meta property="og:image" content="https://mangolotis.com/novel/data/cover.jpg">
+<meta property="og:type" content="book">
+<link rel="icon" type="image/png" href="icon/haru-64.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="reader.css">
+</head>
+<body>
+
+<div id="app">
+  <header class="topbar">
+    <div class="tb-left">
+      <a class="tb-logo-link" href="../" title="回到 mangolotis.com"><img class="tb-logo" src="icon/haru-128.png" alt="春"></a>
+      <img id="tbCover" class="tb-cover" alt="" hidden>
+      <span id="bookTitle" class="book-title"></span>
+    </div>
+    <div class="tb-right">
+      <span id="countChapter" class="count" title="本章字数"></span>
+      <button id="btnChapters" class="icon-btn" title="章节目录">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 6.5h14M5 12h14M5 17.5h9" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+        <span>章节</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="paper">
+    <div id="chapterLabel" class="chapter-label"></div>
+    <h1 id="chTitle" class="ch-title"></h1>
+    <div id="body" class="ch-body"></div>
+    <nav id="pager" class="pager" hidden>
+      <button id="btnPrev" class="btn btn-outline">← 上一章</button>
+      <button id="btnNext" class="btn btn-green">下一章 →</button>
+    </nav>
+    <p id="endNote" class="end-note" hidden></p>
+    <div class="paper-end"></div>
+  </main>
+
+  <!-- 左：章节目录 -->
+  <div id="drawerMask" class="drawer-mask" hidden></div>
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="book-head">
+      <div class="cover-box">
+        <img id="coverImg" alt="" hidden>
+      </div>
+      <div class="book-meta">
+        <div id="drawerTitle" class="drawer-title"></div>
+        <div id="bookAuthor" class="book-stats"></div>
+        <div id="bookStats" class="book-stats"></div>
+      </div>
+    </div>
+    <div class="drawer-scroll">
+      <h3 class="list-h">章节</h3>
+      <ol id="listPublished" class="ch-list"></ol>
+    </div>
+    <div class="drawer-foot">
+      <label class="foot-row toggle"><span class="foot-k">段首缩进</span><input id="optIndent" type="checkbox"></label>
+      <a class="link-btn" href="../">← 回到 mangolotis.com</a>
+    </div>
+  </aside>
+</div>
+
+<script src="reader.js"></script>
+</body>
+</html>

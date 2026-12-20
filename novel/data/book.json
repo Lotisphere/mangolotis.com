@@ -1,0 +1,16 @@
+{
+  "title": "男性向游戏策划的我不想变女孩！",
+  "author": "Mangolotis",
+  "cover": "data/cover.jpg",
+  "chapters": [
+    {
+      "no": 1,
+      "title": "我的西西弗斯神话",
+      "file": "data/chapters/001.txt",
+      "words": 3587,
+      "publishedAt": 1797753840206,
+      "updated": 1797758136896
+    }
+  ],
+  "updated": 1797758136896
+}
