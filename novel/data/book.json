@@ -10,7 +10,23 @@
       "words": 3587,
       "publishedAt": 1797753840206,
       "updated": 1797758136896
+    },
+    {
+      "no": 2,
+      "title": "未雨绸缪",
+      "file": "data/chapters/002.txt",
+      "words": 3329,
+      "publishedAt": 1797779420484,
+      "updated": 1797779420484
+    },
+    {
+      "no": 3,
+      "title": "世界逐渐沉寂",
+      "file": "data/chapters/003.txt",
+      "words": 2704,
+      "publishedAt": 1797836590665,
+      "updated": 1797836779058
     }
   ],
-  "updated": 1797758136896
+  "updated": 1797836779058
 }
