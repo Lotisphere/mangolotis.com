@@ -1,0 +1,19 @@
+CONTINUE 9
+Copyright (c) 2026 Mangolotis (https://www.mangolotis.com). All rights reserved.
+
+Everything in this directory (/continue9/): code, shaders, game design, user interface,
+the Haru character model, card art, music and sound, is proprietary and is NOT licensed
+under the Apache License 2.0 that applies to other parts of the mangolotis.com repository.
+
+You may play the game at https://www.mangolotis.com/continue9/.
+No permission is granted to copy, modify, deobfuscate, reverse engineer, redistribute,
+re-host, sublicense or create derivative works from any part of it, in whole or in part,
+without prior written permission from the author.
+
+Third-party components, whose own licenses are unaffected by this notice:
+- three.js (vendor/), MIT License, see vendor/LICENSE-three.txt
+- Fusion Pixel Font (fonts/), SIL Open Font License 1.1, see fonts/OFL.txt
+- Prop models and surface textures (models/ except haru.glb, tex/): Poly Haven, CC0
+- Some source recordings of the sound effects: OpenGameArt, CC0
+
+Contact: https://discord.gg/4gqcyqYDnp

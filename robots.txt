@@ -1,7 +1,7 @@
 # mangolotis.com
 # Search engines are welcome everywhere.
-# AI training / AI assistant crawlers may not collect the WEFISHING game files
-# (proprietary, all rights reserved, see /wefishing/LICENSE.txt).
+# AI training / AI assistant crawlers may not collect the WEFISHING and CONTINUE 9 game files
+# (proprietary, all rights reserved, see LICENSE.txt in each directory).
 
 User-agent: GPTBot
 User-agent: ChatGPT-User
@@ -28,6 +28,10 @@ Disallow: /wefishing/js/
 Disallow: /wefishing/vendor/
 Disallow: /wefishing/audio/
 Disallow: /wefishing/ui/
+Disallow: /continue9/js/
+Disallow: /continue9/audio/
+Disallow: /continue9/models/
+Disallow: /continue9/tex/
 
 User-agent: *
 Allow: /
