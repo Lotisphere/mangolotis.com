@@ -44,7 +44,8 @@
             overflow: hidden;
         }
 
-        #intro-video {
+        #intro-video,
+        #intro-fallback {
             position: absolute;
             top: 0;
             left: 0;
@@ -456,7 +457,8 @@
 
         /* Intro on upright screens (phones, upright tablets): logo in the exact middle, Haru's face above it */
         @media (orientation: portrait) {
-            #intro-video {
+            #intro-video,
+            #intro-fallback {
                 top: -7%; /* Lifts the face clear of the logo */
                 height: 97%;
                 object-position: 62% 50%;
@@ -653,29 +655,40 @@
 
     <!-- ================= INTRO SCREEN ================= -->
     <div id="intro-screen">
-        <video autoplay muted loop playsinline preload="auto" id="intro-video"></video>
+        <!-- No autoplay attribute: in Low Power Mode iOS covers such videos with its own play button. The script starts it. -->
+        <video muted loop playsinline preload="auto" id="intro-video"></video>
+        <!-- The same loop as an animated image, only fetched when the browser refuses to start the video -->
+        <img id="intro-fallback" alt="" hidden>
         <script>
             // Pick the wide or the upright cut before anything is downloaded. The poster is the video's own first frame.
             (function () {
                 const video = document.getElementById('intro-video');
+                const fallback = document.getElementById('intro-fallback');
                 const upright = window.matchMedia('(orientation: portrait)');
                 // AV1 is a sixth of the size; browsers without it get the H.264 file
                 let av1 = video.canPlayType('video/mp4; codecs="av01.0.08M.10"') === 'probably';
-                function pick() {
-                    const name = upright.matches ? 'haru_loop_mobile' : 'haru_loop';
+                let name;
+                function start() {
+                    name = upright.matches ? 'haru_loop_mobile' : 'haru_loop';
                     video.poster = 'video/' + name + '_first.jpg';
                     video.src = 'video/' + name + (av1 ? '_av1' : '') + '.mp4';
+                    video.muted = true;
+                    const playing = video.play();
+                    if (playing) playing.catch(error => {
+                        if (error.name !== 'NotAllowedError') return;
+                        fallback.src = 'video/' + name + '_fallback.webp';
+                        fallback.hidden = false;
+                    });
                 }
+                start();
+                video.addEventListener('playing', () => { fallback.hidden = true; });
                 video.addEventListener('error', () => {
                     if (!av1) return;
                     av1 = false;
-                    pick();
+                    start();
                 });
-                pick();
                 upright.addEventListener('change', () => {
-                    if (document.getElementById('intro-screen').classList.contains('hidden')) return;
-                    pick();
-                    video.play().catch(() => {});
+                    if (!document.getElementById('intro-screen').classList.contains('hidden')) start();
                 });
             })();
         </script>
@@ -875,6 +888,7 @@
         const beginSound = document.getElementById('begin-sound');
         const rightVideo = document.getElementById('right-video');
         const introVideo = document.getElementById('intro-video');
+        const introFallback = document.getElementById('intro-fallback');
         const introSlideImage = document.getElementById('intro-slide-image');
         const progressVideos = document.querySelectorAll('#progress-videos video');
 
@@ -903,15 +917,19 @@
         }
         introVideo.addEventListener('progress', checkIntroLoaded);
         introVideo.addEventListener('timeupdate', checkIntroLoaded);
+        introFallback.addEventListener('load', loadRest);
         setTimeout(loadRest, 15000); // Slow connection: do not wait forever
 
         // Preview videos only run while they are on screen
+        const visiblePreviews = new Set();
         const progressObserver = new IntersectionObserver((entries) => {
             entries.forEach(({ target, isIntersecting }) => {
                 if (isIntersecting) {
+                    visiblePreviews.add(target);
                     loadVideo(target);
                     target.play().catch(e => console.log("Preview playback blocked:", e));
                 } else {
+                    visiblePreviews.delete(target);
                     target.pause();
                 }
             });
@@ -943,6 +961,30 @@
             }
         }
 
+        // Browsers that refuse autoplay (iOS Low Power Mode, some in-app browsers) allow a video for good once it was
+        // started inside a tap, so the tap that enters the site starts all of them
+        function unlockVideos() {
+            if (introFallback.hidden) return;
+            [mainVideo, rightVideo, ...progressVideos].forEach(video => {
+                loadVideo(video);
+                video.play().catch(e => console.log("Playback blocked:", e));
+            });
+        }
+
+        // Phones pause videos when the page goes to the background: pick them up again on return or on the next tap
+        function resumeVideos() {
+            if (document.hidden) return;
+            if (!introScreen.classList.contains('hidden')) {
+                if (introVideo.paused && introFallback.hidden) introVideo.play().catch(() => {});
+            } else if (mainContent.classList.contains('visible')) {
+                [mainVideo, ...visiblePreviews].forEach(video => {
+                    if (video.paused) video.play().catch(() => {});
+                });
+            }
+        }
+        document.addEventListener('visibilitychange', resumeVideos);
+        document.addEventListener('touchend', resumeVideos, { passive: true });
+
         // Fade in logo & text after a slight delay
         setTimeout(() => {
             introOverlay.classList.add('visible');
@@ -955,6 +997,7 @@
         function enterMainContent() {
             introScreen.classList.add('hidden');
             loadRest();
+            unlockVideos();
             bgAudio.play().catch(e => console.log("BGM play blocked:", e));
             beginSound.currentTime = 0;
             beginSound.play().catch(e => console.log("Begin sound play blocked:", e));
