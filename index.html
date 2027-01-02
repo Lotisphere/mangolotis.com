@@ -7,8 +7,12 @@
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <!-- Import Google Font Shippori Mincho -->
-    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho&display=swap" rel="stylesheet">
+    <!-- First frame of the intro video: fetched before anything else, so the picture is there before the video can play -->
+    <link rel="preload" as="image" href="video/haru_loop_first.jpg" media="(orientation: landscape)" fetchpriority="high">
+    <link rel="preload" as="image" href="video/haru_loop_mobile_first.jpg" media="(orientation: portrait)" fetchpriority="high">
+    <!-- Import Google Font Shippori Mincho (loaded without blocking the first paint) -->
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <style>
         /* 1. Global Reset */
         body, html {
@@ -23,14 +27,16 @@
 
         /* ================= INTRO SCREEN ================= */
         #intro-screen {
+            /* Width of the empty dark wall on the left of the video. The door takes the right 40% of a 16:9 frame */
+            --dark-wall: min(60vw, calc(100vw - 71.1vh));
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: #000000;
+            background-color: #041b21; /* Same colour as the wall in the video */
             display: flex;
-            justify-content: flex-end; /* Align to the right */
+            justify-content: flex-start; /* Logo sits on the dark wall, left of Haru */
             align-items: center; /* Center vertically */
             z-index: 10000; /* Ensure it's on top of everything */
             transition: opacity 0.8s ease-out; /* Smooth fade out */
@@ -40,21 +46,19 @@
 
         #intro-video {
             position: absolute;
-            top: 50%;
-            left: 50%;
-            min-width: 100%;
-            min-height: 100%;
-            width: auto;
-            height: auto;
-            transform: translateX(-50%) translateY(-50%);
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             z-index: -1;
             object-fit: cover;
+            object-position: 100% 35%; /* Keep Haru in the frame when the window is not 16:9 */
         }
 
         #intro-overlay {
             position: relative;
             z-index: 20;
-            margin-right: 4%; /* Push slightly left from the right edge */
+            width: var(--dark-wall);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -66,9 +70,17 @@
             opacity: 1; /* Fade in state */
         }
 
+        #intro-overlay.settled {
+            transition: opacity 0.4s ease;
+        }
+
+        /* The album picture lands on the left too, so the logo makes room for it */
+        #intro-screen.album-open #intro-overlay {
+            opacity: 0;
+        }
+
         #intro-logo {
-            width: 500px; /* Adjust size as needed */
-            max-width: 80vw;
+            width: min(500px, calc(var(--dark-wall) * 0.8), 90vh); /* Adjust size as needed */
             transition: transform 0.3s ease;
         }
 
@@ -102,6 +114,11 @@
             overflow-y: auto; /* Enable vertical scrolling here */
             overflow-x: hidden;
             scroll-behavior: smooth;
+        }
+
+        /* Not laid out until the intro video can play, so nothing in here competes with it for bandwidth */
+        #main-content:not(.ready) {
+            display: none;
         }
 
         #main-content.visible {
@@ -169,7 +186,7 @@
         /* Center Hollow Floating Title (Scrolls with page) */
         #center-title {
             position: absolute;
-            left: 7%; /* Anchored to left where 'M' originally started */
+            left: max(7%, 96px); /* Clear of the vertical text on narrow screens */
             top: -20%; /* Start above screen */
             transform: translateY(-50%);
             font-size: 3.5vw; /* Shrink font size to approx 70% */
@@ -198,40 +215,48 @@
             50% { transform: translateY(-55%); }
         }
 
-        /* Inventory Preview Video (Scrolls with page) */
-        #inventory-video {
+        /* Progress Preview Videos (Scroll with page): rows of equal height, each video keeps its own shape */
+        #progress-videos {
             position: absolute;
-            left: 10%; /* Middle-left positioning */
-            top: 50%;
-            transform: translateY(-50%);
-            width: 30%; /* Adjust size as needed */
-            max-width: 400px;
-            border-radius: 8px; /* Slightly rounded corners */
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            opacity: 0;
-            z-index: 5;
-        }
-
-        #main-content.visible #inventory-video {
-            animation: fadeInVideo 2s ease-in-out 4s forwards; /* Fades in after title drops */
-        }
-
-        /* Gameplay Preview Video (Scrolls with page) */
-        #gameplay-video {
-            position: absolute;
-            left: 35%; /* Placed right next to the inventory video */
-            top: 50%;
-            transform: translateY(-50%);
-            width: 30%; /* Match inventory size */
-            max-width: 400px;
-            border-radius: 8px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            opacity: 0;
+            left: max(7%, 96px); /* Lines up with the title */
+            top: 33%;
+            width: min(50vw, 92vh); /* Both rows fit in one screen, left of the right background video */
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
             z-index: 5; /* Appear above the right background video */
         }
 
-        #main-content.visible #gameplay-video {
-            animation: fadeInVideo 2s ease-in-out 4.5s forwards; /* Fades in slightly after the first video for a staggered effect */
+        .progress-row {
+            display: flex;
+            gap: 16px;
+        }
+
+        .progress-item {
+            flex: var(--ratio) 1 0; /* Width follows the aspect ratio, so the heights in a row match */
+            min-width: 0;
+            aspect-ratio: var(--ratio);
+            display: block;
+            border-radius: 8px; /* Slightly rounded corners */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            opacity: 0;
+            transition: transform 0.3s ease;
+        }
+
+        .progress-item video {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        a.progress-item:hover {
+            transform: scale(1.05); /* Same hover as the album covers */
+        }
+
+        #main-content.visible .progress-item {
+            animation: fadeInVideo 2s ease-in-out var(--delay) forwards; /* Fade in one after another, after the title drops */
         }
 
         @keyframes fadeInVideo {
@@ -429,22 +454,72 @@
             transform: translateX(0);
         }
 
-        /* Responsive tweaks */
-        @media (max-width: 768px) {
-            #intro-overlay {
-                margin-right: 0;
-                justify-content: center;
+        /* Intro on upright screens (phones, upright tablets): logo in the exact middle, Haru's face above it */
+        @media (orientation: portrait) {
+            #intro-video {
+                top: -7%; /* Lifts the face clear of the logo */
+                height: 97%;
+                object-position: 62% 50%;
+                /* Bottom edge melts into the wall colour */
+                mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+                -webkit-mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
             }
-            #intro-screen {
-                justify-content: center;
+            /* Soft shade behind the logo, so the thin white lines stay readable on the sweater */
+            #intro-screen::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: radial-gradient(ellipse 75% 20% at 50% 52%, rgba(4, 20, 26, 0.5) 0%, rgba(4, 20, 26, 0.34) 55%, transparent 100%);
+                opacity: 0;
+                transition: opacity 2s ease-in;
+            }
+            #intro-screen:has(#intro-overlay.visible)::before {
+                opacity: 1;
+            }
+            #intro-overlay {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                width: 0;
+                height: 0;
             }
             #intro-logo {
-                width: 80vw;
+                position: absolute;
+                width: min(84vw, 42vh);
+                max-width: none;
+                filter: brightness(1.35) drop-shadow(0 0 1.5px rgba(4, 20, 26, 0.95)) drop-shadow(0 0 7px rgba(4, 20, 26, 0.9));
+                /* Centre of the drawing itself, not of the file with its empty margins */
+                transform: translate(-51.3%, -52.8%);
+                left: 0;
+                top: 0;
+            }
+            #intro-logo:hover {
+                transform: translate(-51.3%, -52.8%);
             }
             #intro-text {
-                font-size: 20px;
+                position: absolute;
+                top: calc(min(84vw, 42vh) * 0.226 + 1.5vh);
+                left: 0;
+                transform: translateX(-50%);
+                white-space: nowrap;
+                font-size: clamp(15px, 2.3vh, 28px);
+                margin-top: 0;
+                text-shadow: 0 0 2px rgba(4, 20, 26, 0.95), 0 0 8px rgba(4, 20, 26, 0.9);
             }
+        }
 
+        /* Upright tablets: the previews and the title use the full width */
+        @media (orientation: portrait) and (min-width: 769px) {
+            #progress-videos {
+                width: 80vw;
+            }
+            #center-title {
+                font-size: 4.6vw;
+            }
+        }
+
+        /* Responsive tweaks */
+        @media (max-width: 768px) {
             /* Mobile: hide hover zone, image triggered by swipe */
             #intro-hover-zone {
                 display: none;
@@ -468,7 +543,7 @@
                 white-space: normal;
                 text-align: left;
                 width: 80%;
-                top: 20%;
+                top: 20vh;
             }
             #main-content.visible #center-title {
                 animation: 
@@ -477,26 +552,32 @@
             }
             
             @keyframes dropInMobile {
-                0% { top: -20%; opacity: 0; }
-                100% { top: 15%; opacity: 1; }
+                0% { top: -20vh; opacity: 0; }
+                100% { top: 15vh; opacity: 1; } /* vh: the section is taller than the screen on phones */
             }
             @keyframes floatAnimMobile {
                 0%, 100% { transform: translateY(-50%); }
                 50% { transform: translateY(-55%); }
             }
 
-            /* Stack Videos Vertically */
-            #inventory-video {
-                left: 50%;
-                top: 45%;
-                transform: translate(-50%, -50%);
-                width: 70%;
+            /* Stack Videos Vertically: the section grows with them */
+            #hero-section {
+                height: auto;
+                min-height: 100vh;
             }
-            #gameplay-video {
-                left: 50%;
-                top: 75%;
-                transform: translate(-50%, -50%);
-                width: 70%;
+            #progress-videos {
+                position: relative;
+                left: auto;
+                top: auto;
+                width: 84%;
+                margin: 27vh 5% 30px auto; /* Leaves room for the fixed vertical text on the left */
+            }
+            .progress-row {
+                flex-direction: column;
+            }
+            .progress-item {
+                flex: none;
+                width: 100%;
             }
 
             /* Tone down the right ping-pong video to act as full background */
@@ -510,15 +591,17 @@
 
             /* Scrollable Area Adjustments */
             #scrollable-content-area {
-                padding: 50px 20px;
+                padding: 50px 5% 50px 11%; /* Same left and right edges as the videos above */
             }
-            .scroll-placeholder-box {
-                width: 90%;
+            .scroll-placeholder-box,
+            .album-box {
+                width: 100%;
+                box-sizing: border-box; /* Padding included, so the cards stay centred */
                 margin: 0 auto 40px auto;
                 padding: 25px;
             }
-            .album-box {
-                width: 90%;
+            .scroll-placeholder-box h2 {
+                font-size: 22px;
             }
             .album-container {
                 flex-direction: column;
@@ -541,6 +624,7 @@
                 height: auto;
                 padding: 50px 0;
                 gap: 30px; /* Tighter gap between text and icons */
+                left: -3vw; /* Back to the middle of the screen */
                 margin-bottom: 50px;
             }
             .huge-background-text {
@@ -569,16 +653,39 @@
 
     <!-- ================= INTRO SCREEN ================= -->
     <div id="intro-screen">
-        <video autoplay muted loop playsinline id="intro-video">
-            <source src="website.mp4" type="video/mp4">
-        </video>
+        <video autoplay muted loop playsinline preload="auto" id="intro-video"></video>
+        <script>
+            // Pick the wide or the upright cut before anything is downloaded. The poster is the video's own first frame.
+            (function () {
+                const video = document.getElementById('intro-video');
+                const upright = window.matchMedia('(orientation: portrait)');
+                // AV1 is a sixth of the size; browsers without it get the H.264 file
+                let av1 = video.canPlayType('video/mp4; codecs="av01.0.08M.10"') === 'probably';
+                function pick() {
+                    const name = upright.matches ? 'haru_loop_mobile' : 'haru_loop';
+                    video.poster = 'video/' + name + '_first.jpg';
+                    video.src = 'video/' + name + (av1 ? '_av1' : '') + '.mp4';
+                }
+                video.addEventListener('error', () => {
+                    if (!av1) return;
+                    av1 = false;
+                    pick();
+                });
+                pick();
+                upright.addEventListener('change', () => {
+                    if (document.getElementById('intro-screen').classList.contains('hidden')) return;
+                    pick();
+                    video.play().catch(() => {});
+                });
+            })();
+        </script>
         <!-- Hover zone: right 1/4 of intro screen -->
         <div id="intro-hover-zone"></div>
         <!-- Slide-in image: lands at left 1/4 -->
-        <img src="detsan_myalbum_website.png" alt="Album Preview" id="intro-slide-image">
+        <img data-src="detsan_myalbum_website.png" alt="" id="intro-slide-image">
 
         <div id="intro-overlay">
-            <img src="mangolotis_white.png" alt="Mangolotis Logo" id="intro-logo">
+            <img src="mangolotis_white_1000.png" alt="Mangolotis Logo" id="intro-logo" fetchpriority="high">
             <div id="intro-text">Trying to Feel Alive</div>
         </div>
     </div>
@@ -586,24 +693,38 @@
     <!-- ================= MAIN CONTENT ================= -->
     <div id="main-content">
         <!-- Center Video (Fixed Background) -->
-        <video id="bg-video" src="mainpreview.mp4" autoplay loop muted playsinline></video>
+        <video id="bg-video" data-src="mainpreview.mp4" preload="none" loop muted playsinline></video>
 
         <!-- Vertical Text (Fixed) -->
         <div id="vertical-text">MANGOLOTIS</div>
         
         <!-- Right Webm Video (Fixed, Fills Right Side, Ping-pong Loop via JS) -->
-        <video id="right-video" src="0001-1008.webm" autoplay muted playsinline></video>
+        <video id="right-video" data-src="0001-1008.webm" preload="none" muted playsinline></video>
 
         <!-- HERO SECTION (First screen of scroll) -->
         <div id="hero-section">
             <!-- Center Hollow Title -->
             <div id="center-title">MY NEW INDIEGAME PROGRESS</div>
 
-            <!-- Inventory Preview Video (Left Middle) -->
-            <video id="inventory-video" src="inventory_preview.mp4" autoplay loop muted playsinline></video>
-
-            <!-- Gameplay Preview Video (Middle Right) -->
-            <video id="gameplay-video" src="gameplay-pre03.mp4" autoplay loop muted playsinline></video>
+            <!-- Progress Preview Videos (loaded after the intro video, see script) -->
+            <div id="progress-videos">
+                <div class="progress-row">
+                    <div class="progress-item" style="--ratio: 1.7778; --delay: 4s">
+                        <video data-src="video/preview_fishing_demo.mp4" data-poster="video/preview_fishing_demo.jpg" preload="none" loop muted playsinline></video>
+                    </div>
+                    <div class="progress-item" style="--ratio: 1.7778; --delay: 4.3s">
+                        <video data-src="video/preview_haru_sea.mp4" data-poster="video/preview_haru_sea.jpg" preload="none" loop muted playsinline></video>
+                    </div>
+                </div>
+                <div class="progress-row">
+                    <div class="progress-item" style="--ratio: 1.2; --delay: 4.6s">
+                        <video data-src="video/preview_harufishing.mp4" data-poster="video/preview_harufishing.jpg" preload="none" loop muted playsinline></video>
+                    </div>
+                    <a class="progress-item" href="continue9/" title="Play CONTINUE 9" style="--ratio: 1.7778; --delay: 4.9s">
+                        <video data-src="video/preview_continue9.mp4" data-poster="video/preview_continue9.jpg" preload="none" loop muted playsinline></video>
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- NEW SCROLLABLE CONTENT AREA -->
@@ -615,7 +736,7 @@
                 <div class="album-container">
                     <!-- Clicking this image redirects to the link in a new tab -->
                     <a href="https://linkco.re/4PHfrVZc?lang=en" target="_blank" rel="noopener noreferrer">
-                        <img src="OST Album Cover.png" alt="OST Album Cover" class="album-cover">
+                        <img src="OST Album Cover.png" alt="OST Album Cover" class="album-cover" loading="lazy">
                     </a>
                     
                     <div class="album-info">
@@ -635,7 +756,7 @@
                 <div class="album-container">
                     <!-- Clicking this image redirects to the PDF file -->
                     <a href="Portfolio-mangolotis.pdf" target="_blank" rel="noopener noreferrer">
-                        <img src="portfolio-icon.png" alt="My Portfolio" class="album-cover">
+                        <img src="portfolio-icon.png" alt="My Portfolio" class="album-cover" loading="lazy">
                     </a>
                     
                     <div class="album-info">
@@ -648,7 +769,7 @@
                 <p class="section-sub">Predict everything</p>
                 <div class="album-container">
                     <a href="https://github.com/lotisphere/harufishing" target="_blank" rel="noopener noreferrer">
-                        <img src="harufishing_webfront.png" alt="Prediction Engine DEV" class="album-cover">
+                        <img src="harufishing_webfront.png" alt="Prediction Engine DEV" class="album-cover" loading="lazy">
                     </a>
                     
                     <div class="album-info">
@@ -660,7 +781,7 @@
                 <p class="section-sub">For Dark and Darker</p>
                 <div class="album-container">
                     <a href="grimroute/">
-                        <img src="grimroute_icon.jpg" alt="GrimRoute for Dark and Darker" class="album-cover">
+                        <img src="grimroute_icon.jpg" alt="GrimRoute for Dark and Darker" class="album-cover" loading="lazy">
                     </a>
 
                     <div class="album-info">
@@ -672,7 +793,7 @@
                 <p class="section-sub">A tiny town for Haru Fishing</p>
                 <div class="album-container">
                     <a href="wefishing/">
-                        <img src="wefishing_icon.jpg" alt="WEFISHING, a tiny fishing town" class="album-cover">
+                        <img src="wefishing_icon.jpg" alt="WEFISHING, a tiny fishing town" class="album-cover" loading="lazy">
                     </a>
 
                     <div class="album-info">
@@ -684,7 +805,7 @@
                 <p class="section-sub">A co-op mod for Queen's Domain</p>
                 <div class="album-container">
                     <a href="knightsdomain/">
-                        <img src="knightsdomain_icon.jpg" alt="Knights' Domain, a co-op mod for Queen's Domain" class="album-cover">
+                        <img src="knightsdomain_icon.jpg" alt="Knights' Domain, a co-op mod for Queen's Domain" class="album-cover" loading="lazy">
                     </a>
 
                     <div class="album-info">
@@ -696,7 +817,7 @@
                 <p class="section-sub">A black-market quick-draw, playable in your browser</p>
                 <div class="album-container">
                     <a href="continue9/">
-                        <img src="continue9_icon.jpg" alt="CONTINUE 9, a quick-draw duel with Haru" class="album-cover">
+                        <img src="continue9_icon.jpg" alt="CONTINUE 9, a quick-draw duel with Haru" class="album-cover" loading="lazy">
                     </a>
 
                     <div class="album-info">
@@ -735,12 +856,12 @@
     </div>
 
     <!-- Background Audio -->
-    <audio id="bg-audio" loop>
+    <audio id="bg-audio" loop preload="none">
         <source src="website_bgm.wav" type="audio/wav">
     </audio>
 
     <!-- Begin Sound Effect -->
-    <audio id="begin-sound">
+    <audio id="begin-sound" preload="none">
         <source src="BEGIN_sound.mp3" type="audio/mpeg">
     </audio>
 
@@ -753,6 +874,48 @@
         const bgAudio = document.getElementById('bg-audio');
         const beginSound = document.getElementById('begin-sound');
         const rightVideo = document.getElementById('right-video');
+        const introVideo = document.getElementById('intro-video');
+        const introSlideImage = document.getElementById('intro-slide-image');
+        const progressVideos = document.querySelectorAll('#progress-videos video');
+
+        // --- LOADING ORDER: first frame, then the intro video, then everything else ---
+        function loadVideo(video) {
+            if (video.src) return;
+            video.preload = 'auto';
+            video.src = video.dataset.src;
+        }
+        let restLoaded = false;
+        function loadRest() {
+            if (restLoaded) return;
+            restLoaded = true;
+            mainContent.classList.add('ready');
+            introSlideImage.src = introSlideImage.dataset.src;
+            progressVideos.forEach(video => { video.poster = video.dataset.poster; });
+            loadVideo(mainVideo);
+            loadVideo(rightVideo);
+            beginSound.preload = 'auto';
+            bgAudio.preload = 'metadata';
+        }
+        // The rest waits until the whole intro loop is in, so the loop never stops to buffer
+        function checkIntroLoaded() {
+            const loaded = introVideo.buffered;
+            if (loaded.length && loaded.end(loaded.length - 1) >= introVideo.duration - 0.2) loadRest();
+        }
+        introVideo.addEventListener('progress', checkIntroLoaded);
+        introVideo.addEventListener('timeupdate', checkIntroLoaded);
+        setTimeout(loadRest, 15000); // Slow connection: do not wait forever
+
+        // Preview videos only run while they are on screen
+        const progressObserver = new IntersectionObserver((entries) => {
+            entries.forEach(({ target, isIntersecting }) => {
+                if (isIntersecting) {
+                    loadVideo(target);
+                    target.play().catch(e => console.log("Preview playback blocked:", e));
+                } else {
+                    target.pause();
+                }
+            });
+        }, { threshold: 0.1 });
 
         // Ping-Pong Video Loop Logic (Play forward, then play backward)
         let lastTime;
@@ -784,31 +947,39 @@
         setTimeout(() => {
             introOverlay.classList.add('visible');
         }, 800);
+        setTimeout(() => {
+            introOverlay.classList.add('settled');
+        }, 2900);
 
         // --- Shared: enter main content ---
         function enterMainContent() {
             introScreen.classList.add('hidden');
+            loadRest();
             bgAudio.play().catch(e => console.log("BGM play blocked:", e));
             beginSound.currentTime = 0;
             beginSound.play().catch(e => console.log("Begin sound play blocked:", e));
             setTimeout(() => {
                 introScreen.style.display = 'none';
+                introVideo.pause();
                 mainContent.classList.add('visible');
                 mainVideo.currentTime = 0;
-                mainVideo.play();
+                mainVideo.play().catch(e => console.log("Background playback blocked:", e));
+                rightVideo.play().catch(e => console.log("Right video playback blocked:", e));
+                progressVideos.forEach(video => progressObserver.observe(video));
             }, 800);
         }
 
         // --- INTRO HOVER SLIDE IMAGE LOGIC (Desktop) ---
         const introHoverZone = document.getElementById('intro-hover-zone');
-        const introSlideImage = document.getElementById('intro-slide-image');
 
         introHoverZone.addEventListener('mouseenter', () => {
             introSlideImage.classList.add('slide-in');
+            introScreen.classList.add('album-open');
         });
 
         introHoverZone.addEventListener('mouseleave', () => {
             introSlideImage.classList.remove('slide-in');
+            introScreen.classList.remove('album-open');
         });
 
         introSlideImage.addEventListener('click', (e) => {
@@ -832,9 +1003,11 @@
                 swiped = true;
                 if (!mobileImageShowing) {
                     introSlideImage.classList.add('slide-in');
+                    introScreen.classList.add('album-open');
                     mobileImageShowing = true;
                 } else {
                     introSlideImage.classList.remove('slide-in');
+                    introScreen.classList.remove('album-open');
                     mobileImageShowing = false;
                 }
             }
